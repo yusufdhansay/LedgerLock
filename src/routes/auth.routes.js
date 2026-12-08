@@ -1,5 +1,6 @@
 const express = require('express')
 const authController = require('../controller/auth.controller')
+const loginRateLimit = require('../middleware/login-rate-limit.middleware')
 
 const router = express.Router()
 
@@ -7,7 +8,7 @@ const router = express.Router()
 router.post('/register', authController.userRegisterController)
 
 /* POST /api/auth/login */
-router.post('/login', authController.userLoginController)
+router.post('/login', loginRateLimit, authController.userLoginController)
 
 /**
  * - POST /api/auth/logout
