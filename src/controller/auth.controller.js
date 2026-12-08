@@ -2,16 +2,28 @@ const userModel = require('../models/user.model')
 const jwt = require('jsonwebtoken')
 const emailService = require('../services/email.service')
 const tokenBlacklistModel = require('../models/blacklist.model')
+const { randomUUID } = require('node:crypto')
+
+function signSessionToken(userId) {
+    return jwt.sign({ userId }, process.env.JWT_SECRET, { expiresIn: '3d', jwtid: randomUUID() })
+}
 
 /**
  * - user register controller 
  * - POST /api/auth/register
  */
 async function userRegisterController(req, res) {
-    const { email, password, name } = req.body
+    const { email, password, name } = req.body || {}
+
+    if (typeof email !== 'string' || typeof name !== 'string' || !name.trim() ||
+        typeof password !== 'string' || password.length < 6 || Buffer.byteLength(password) > 72) {
+        return res.status(400).json({ message: 'Enter your name, a valid email, and a password of at least six characters and at most 72 bytes.' })
+    }
+
+    const normalizedEmail = email.trim().toLowerCase()
 
     const isExists = await userModel.findOne({
-        email: email
+        email: normalizedEmail
     })
 
     if(isExists) {
@@ -21,11 +33,22 @@ async function userRegisterController(req, res) {
         })
     }
 
-    const user = await userModel.create({
-        email, password, name
-    })
+    let user
+    try {
+        user = await userModel.create({ email: normalizedEmail, password, name: name.trim() })
+    } catch (error) {
+        if (error.code === 11000 && error.keyPattern?.email) {
+            return res.status(422).json({ message: 'User already exists with this email', status: 'failed' })
+        }
 
-    const token = jwt.sign({ userId: user._id }, process.env.JWT_SECRET, { expiresIn: '3d' })
+        if (error.name === 'ValidationError') {
+            return res.status(400).json({ message: 'Enter a valid email and password.' })
+        }
+
+        throw error
+    }
+
+    const token = signSessionToken(user._id)
 
     res.cookie('token', token)
 
@@ -65,7 +88,7 @@ async function userLoginController(req, res) {
         })
     }
 
-    const token = jwt.sign({ userId: user._id }, process.env.JWT_SECRET, { expiresIn: '3d' })
+    const token = signSessionToken(user._id)
 
     res.cookie('token', token)
 
@@ -87,15 +110,24 @@ async function userLoginController(req, res) {
 async function userLogoutController(req, res) {
     const token = req.cookies.token || req.headers.authorization?.split(" ")[ 1 ]
 
-    if(!token) {
+    if (!token) {
         return res.status(200).json({
             message: 'User logged out successfully'
         })
     }
 
-    await tokenBlacklistModel.create({
-        token: token
-    })
+    try {
+        jwt.verify(token, process.env.JWT_SECRET)
+    } catch (error) {
+        if (!(error instanceof jwt.JsonWebTokenError)) {
+            throw error
+        }
+
+        res.clearCookie('token')
+        return res.status(200).json({ message: 'User logged out successfully' })
+    }
+
+    await tokenBlacklistModel.updateOne({ token }, { $setOnInsert: { token } }, { upsert: true })
 
     res.clearCookie('token')
 
