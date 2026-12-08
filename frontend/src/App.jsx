@@ -1,10 +1,37 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import Accounts from './Accounts'
 
+const SESSION_KEY = 'ledgerlock.session'
+
+function readSession() {
+  try {
+    const session = JSON.parse(sessionStorage.getItem(SESSION_KEY))
+
+    if (typeof session?.token === 'string' && typeof session?.user?.name === 'string') {
+      return session
+    }
+  } catch {
+    // Storage may be unavailable or contain invalid JSON.
+  }
+
+  return null
+}
+
 export default function App() {
-  const [session, setSession] = useState(null)
+  const [session, setSession] = useState(readSession)
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  const handleSessionExpired = useCallback(() => {
+    try {
+      sessionStorage.removeItem(SESSION_KEY)
+    } catch {
+      // The in-memory session can still be cleared.
+    }
+
+    setSession(null)
+    setError('Your session is no longer valid. Please sign in again.')
+  }, [])
 
   async function handleLogin(event) {
     event.preventDefault()
@@ -42,7 +69,15 @@ export default function App() {
       }
 
       const data = await response.json()
-      setSession({ user: data.user, token: data.token })
+      const nextSession = { user: { name: data.user.name }, token: data.token }
+
+      try {
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify(nextSession))
+      } catch {
+        // Sign-in still works for the current page if storage is unavailable.
+      }
+
+      setSession(nextSession)
     } catch {
       setError('Could not sign in right now. Try again shortly.')
     } finally {
@@ -61,7 +96,7 @@ export default function App() {
         {session ? (
           <>
             <p className="mt-4">Signed in as {session.user.name}.</p>
-            <Accounts token={session.token} />
+            <Accounts token={session.token} onSessionExpired={handleSessionExpired} />
           </>
         ) : (
           <form onSubmit={handleLogin} className="mt-6 space-y-4">
