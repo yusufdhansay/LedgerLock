@@ -1,7 +1,8 @@
 import { useState } from 'react'
+import Accounts from './Accounts'
 
 export default function App() {
-  const [user, setUser] = useState(null)
+  const [session, setSession] = useState(null)
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -41,7 +42,7 @@ export default function App() {
       }
 
       const data = await response.json()
-      setUser(data.user)
+      setSession({ user: data.user, token: data.token })
     } catch {
       setError('Could not sign in right now. Try again shortly.')
     } finally {
@@ -57,8 +58,11 @@ export default function App() {
       <section className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
         <h1 className="text-2xl font-semibold tracking-tight">LedgerLock</h1>
 
-        {user ? (
-          <p className="mt-4" role="status">Signed in as {user.name}.</p>
+        {session ? (
+          <>
+            <p className="mt-4">Signed in as {session.user.name}.</p>
+            <Accounts token={session.token} />
+          </>
         ) : (
           <form onSubmit={handleLogin} className="mt-6 space-y-4">
             <label className="block text-sm font-medium">

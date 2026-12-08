@@ -9,4 +9,12 @@ export default defineConfig({
     apply: 'serve',
   },
   plugins: [react(), tailwindcss()],
+    server: {
+    proxy: {
+      '/api': {
+        target: 'https://ledgerlock-d5mj.onrender.com',
+        changeOrigin: true,
+      },
+    },
+  },
 })
