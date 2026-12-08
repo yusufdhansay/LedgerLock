@@ -11,6 +11,19 @@ const router = express.Router()
  */
 router.post('/', authMiddleware.authMiddleware, accountController.createAccountController)
 
+/**
+ * - GET /api/accounts/
+ * - Get all accounts of the logged in user
+ * - Protected route
+ */
+router.get('/', authMiddleware.authMiddleware, accountController.getUserAccountsController)
+
+/**
+ * - GET /api/accounts/balance/:accountId
+ * - Fetch accountbalance of the user
+ */
+router.get('/balance/:accountId', authMiddleware.authMiddleware, accountController.getAccountBalanceController)
+
 
 
 module.exports = router
