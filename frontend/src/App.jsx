@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-import Accounts from './Accounts'
-import AuthForm from './AuthForm'
+import Accounts from './accounts/Accounts'
+import AuthForm from './auth/AuthForm'
 
 const SESSION_KEY = 'ledgerlock.session'
 
