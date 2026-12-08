@@ -1,0 +1,43 @@
+services:
+  api:
+    build: .
+    ports:
+      - "127.0.0.1:${LEDGERLOCK_PORT:-3000}:3000"
+    environment:
+      MONGO_URI: mongodb://mongo:27017/ledgerlock?replicaSet=rs0
+      JWT_SECRET: ${JWT_SECRET:?Set a JWT_SECRET in .env before starting Compose}
+      EMAIL_USER: ${EMAIL_USER:-}
+      CLIENT_ID: ${CLIENT_ID:-}
+      CLIENT_SECRET: ${CLIENT_SECRET:-}
+      REFRESH_TOKEN: ${REFRESH_TOKEN:-}
+    depends_on:
+      mongo-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(response => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  mongo:
+    image: mongo:8.0
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand({ ping: 1 })"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  mongo-init:
+    image: mongo:8.0
+    depends_on:
+      mongo:
+        condition: service_healthy
+    volumes:
+      - ./docker/init-replica-set.js:/init-replica-set.js:ro
+    command: ["mongosh", "mongodb://mongo:27017/admin?directConnection=true", "--quiet", "--file", "/init-replica-set.js"]
+
+volumes:
+  mongo-data:
