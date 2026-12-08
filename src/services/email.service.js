@@ -41,12 +41,26 @@ const sendEmail = async (to, subject, text, html) => {
 
 async function sendRegistrationEmail(userEmail, name) {
     const subject = 'Welcome to LedgerLock'
-
     const text = `Hello ${name},\n\nThank you for registering at LedgerLock. We're excited to have you on board!\n\nBest regards,\nThe LedgerLock Team`
-
     const html = `<p>Hello ${name},</p><p>Thank you for registering at LedgerLock. We're excited to have you on board!`
 
     await sendEmail(userEmail, subject, text, html)
 }
 
-module.exports = { sendRegistrationEmail }
+async function sendTransactionEmail(userEmail, name, amount, toAccount) {
+    const subject = 'Transaction Successful'
+    const text = `Hello ${name},\n\nYour transaction of ₹${amount} to account ${toAccount} was successful.\n\nBest regards,\nThe LedgerLock Team`
+    const html = `<p>Hello ${name}</p><p>Your transaction of ₹${amount} to account ${toAccount} was successful.</p><p>Best regards,<br>The LedgerLock Team</p>`
+
+    await sendEmail(userEmail, subject, text, html)
+}
+
+async function sendTransactionFailureEmail(userEmail, name, account, toAccount) {
+      const subject = 'Transaction Failed'
+      const text = `Hello ${name},\n\nWe regret to inform you that your transaction of ₹${amount} to account ${toAccount} failed.\n\nBest regards,\nThe LedgerLock Team`
+      const html = `<p>Hello ${name}</p><p>We regret to inform you that your transaction of ₹${amount} to account ${toAccount} failed.</p><p>Best regards,<br>The LedgerLock Team</p>`
+
+    await sendEmail(userEmail, subject, text, html) 
+}
+
+module.exports = { sendRegistrationEmail, sendTransactionEmail, sendTransactionFailureEmail }
