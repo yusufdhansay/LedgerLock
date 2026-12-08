@@ -3,6 +3,10 @@
     {
       "source": "/api/:path*",
       "destination": "https://ledgerlock-d5mj.onrender.com/api/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
     }
   ]
 }
