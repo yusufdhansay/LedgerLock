@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import TransferForm from './TransferForm'
 
 async function getAccountData(path, token, signal) {
   const response = await fetch(path, {
@@ -25,6 +26,9 @@ export default function Accounts({ token, onSessionExpired }) {
 
   const [isCreating, setIsCreating] = useState(false)
   const [createMessage, setCreateMessage] = useState('')
+  const [refreshCount, setRefreshCount] = useState(0)
+  const [transferMessage, setTransferMessage] = useState('')
+  const [isTransferring, setIsTransferring] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -61,7 +65,14 @@ export default function Accounts({ token, onSessionExpired }) {
 
     loadAccounts()
     return () => controller.abort()
-  }, [token, onSessionExpired])
+  }, [token, onSessionExpired, refreshCount])
+
+  function handleTransferComplete(message) {
+    setTransferMessage(message)
+    setError('')
+    setAccounts(null)
+    setRefreshCount((count) => count + 1)
+  }
 
   async function handleCreateAccount() {
     setIsCreating(true)
@@ -104,7 +115,7 @@ export default function Accounts({ token, onSessionExpired }) {
         <button
           type="button"
           onClick={handleCreateAccount}
-          disabled={accounts === null || isCreating}
+          disabled={accounts === null || isCreating || isTransferring}
           className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50 disabled:opacity-50"
         >
           {isCreating ? 'Creating…' : 'Create account'}
@@ -144,6 +155,22 @@ export default function Accounts({ token, onSessionExpired }) {
             </li>
           ))}
         </ul>
+      )}
+
+      {transferMessage && (
+        <p role="status" className="mt-4 text-sm text-emerald-700">{transferMessage}</p>
+      )}
+
+      {accounts?.some((account) => account.status === 'ACTIVE') && (
+        <TransferForm
+          accounts={accounts}
+          token={token}
+          disabled={isCreating}
+          isSubmitting={isTransferring}
+          onSubmittingChange={setIsTransferring}
+          onSessionExpired={onSessionExpired}
+          onTransferComplete={handleTransferComplete}
+        />
       )}
     </section>
   )

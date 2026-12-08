@@ -1,4 +1,5 @@
 import react from '@vitejs/plugin-react'
+import process from 'node:process'
 import { defineConfig } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
 
@@ -9,10 +10,10 @@ export default defineConfig({
     apply: 'serve',
   },
   plugins: [react(), tailwindcss()],
-    server: {
+  server: {
     proxy: {
       '/api': {
-        target: 'https://ledgerlock-d5mj.onrender.com',
+        target: process.env.LEDGERLOCK_API_URL || 'https://ledgerlock-d5mj.onrender.com',
         changeOrigin: true,
       },
     },
