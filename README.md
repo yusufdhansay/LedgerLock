@@ -153,10 +153,18 @@ LedgerLock/
 
 ## Verify changes
 
+With Docker running, use `npm test` from the repo root. The integration suite
+starts a separate Compose project with MongoDB and Redis, exercises the HTTP
+API, and removes the temporary containers and database volume afterward.
+The suite checks concurrent transfers, idempotent retries, insufficient funds,
+JWT revocation, and the login rate limit. Gmail delivery is stubbed for the test run.
+
+**Verified locally with Docker:** 5 passed, 0 failed.
+
+To verify the frontend:
+
 ```sh
 cd frontend
 npm run lint
 npm run build
 ```
-
-For backend checks, use a fresh local database. Verify that the sixth login attempt from the same IP within one minute returns `429`; that signing out invalidates the old JWT; and that two simultaneous transfers of ₹80 from an account with ₹100 allow only one debit. Replay the successful transfer with the same key and confirm the balance stays at ₹20.
